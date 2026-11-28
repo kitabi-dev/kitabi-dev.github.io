@@ -380,16 +380,49 @@ async function xHist(){
     const {error}=await sb.from('notifications').delete().eq('id',n.id);if(error)return xErr(error);toast('تم الحذف');xHist()});
 }
 
+/* ============ دردشات المعلّم الذكي ============ */
+let xAiQ='',xAiSel=null;
+async function xAi(){
+  $('#v-ai').innerHTML=`<div class="card" style="margin-bottom:14px"><p style="color:var(--mut);font-size:13px;line-height:1.8;margin:0">محادثات المستخدمين مع المعلّم الذكي محفوظة في حساباتهم. الاطلاع عليها يُسجَّل باسمك، ويكون لمراجعة الجودة والسلامة فقط.</p></div>
+  <div class="grid two"><div class="card"><h3>👥 المستخدمون</h3><input id="aq" placeholder="بحث بالاسم أو البريد" value="${esc(xAiQ)}" style="margin-bottom:10px"><div id="aul"><div class="empty">جارٍ التحميل…</div></div></div>
+  <div class="card"><h3 id="aht">المحادثات</h3><div id="ach"><div class="empty">اختر مستخدماً من القائمة</div></div></div></div>`;
+  let t;$('#aq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{xAiQ=$('#aq').value.trim();xAiUsers()},350)};
+  xAiUsers();
+  if(xAiSel)xAiOpen(xAiSel);
+}
+async function xAiUsers(){
+  try{
+    const L=(await rpc('admin_ai_chat_users',{p_q:xAiQ,p_limit:60,p_offset:0}))||[];
+    window.xAU=L;
+    $('#aul').innerHTML=L.length?L.map((u,i)=>`<div class="mini aur" data-i="${i}" style="cursor:pointer"><b>${esc(u.name||'—')}</b><small style="direction:ltr;text-align:right">${esc(u.email||'')}</small><small>${esc(u.grade||'')} · ${u.chats} محادثة · آخر نشاط ${ago(u.last)}</small></div>`).join(''):'<div class="empty">لا توجد محادثات محفوظة بعد</div>';
+    document.querySelectorAll('.aur').forEach(r=>r.onclick=()=>{xAiSel=window.xAU[r.dataset.i];xAiOpen(xAiSel)});
+  }catch(e){$('#aul').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+async function xAiOpen(u){
+  $('#aht').textContent='محادثات '+(u.name||u.email||'');
+  $('#ach').innerHTML='<div class="empty">جارٍ التحميل…</div>';
+  try{
+    const L=(await rpc('admin_ai_chats',{p_user:u.id}))||[];
+    window.xAC=L;
+    if(!L.length){$('#ach').innerHTML='<div class="empty">لا توجد محادثات</div>';return}
+    $('#ach').innerHTML=`<select id="acs" style="margin-bottom:12px">${L.map((c,i)=>`<option value="${i}">${esc(c.title)} — ${full(c.updated_at)}</option>`).join('')}</select><div id="acm" style="display:flex;flex-direction:column;gap:8px"></div>`;
+    const show=()=>{const c=window.xAC[+$('#acs').value];
+      $('#acm').innerHTML=(c.msgs||[]).map(m=>{const me=m.role==='user';
+        return `<div style="align-self:${me?'flex-start':'flex-end'};max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.7;font-size:14px;background:${me?'rgba(10,132,255,.22)':'rgba(255,255,255,.07)'}"><small style="display:block;color:var(--mut);margin-bottom:2px">${me?'الطالب':'المعلّم الذكي'}</small>${esc(m.text||'')}</div>`}).join('')};
+    $('#acs').onchange=show;show();
+  }catch(e){$('#ach').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+
 /* ============ التركيب ============ */
-window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',tools:'الأدوات والنسخ الاحتياطي'};
-window.XV={cnt:xCnt,str:xStr,team:xTeam,tools:xTools};
+window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي'};
+window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,tools:xTools};
 window.xMount=function xMount(){
   if(window.xMounted)return;window.xMounted=true;
   const st=document.createElement('style');
   st.textContent='aside{overflow-y:auto}@media(max-width:900px){aside{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.nav{flex:0 0 auto;min-width:64px}}';
   document.head.appendChild(st);
   const set=document.querySelector('.nav[data-t=set]'),main=document.querySelector('main');
-  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
+  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
     const b=document.createElement('button');b.className='nav';b.dataset.t=t;b.innerHTML='<i>'+i+'</i>'+l;b.onclick=()=>go(t);set.before(b);
     const s=document.createElement('section');s.id='v-'+t;s.className='hide';main.appendChild(s)});
   const ou=window.openUser;window.openUser=async function(id){await ou(id);try{await xUserExtra(id)}catch(_){}};
