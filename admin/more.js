@@ -460,16 +460,35 @@ async function xSRefresh(){
     if(n!==old||document.getElementById('spz')?.textContent.includes('▶')!==r.paused)xSDraw(u,r,false)}catch(_){}
 }
 
+/* ============ معرّفات الأجهزة ============ */
+let xDQ='';
+async function xDev(){
+  $('#v-dev').innerHTML=`<div class="card" style="margin-bottom:14px"><p style="color:var(--mut);font-size:13px;line-height:1.8;margin:0">«المعرّف» رقم يُنشأ عند تثبيت التطبيق ويتغير إذا حُذف التطبيق وأُعيد تثبيته. تظهر هنا فقط أجهزة من ثبّتوا النسخة الجديدة وفتحوها.</p></div>
+  <div id="dst" class="grid two" style="margin-bottom:14px"></div>
+  <div class="card"><input id="dq" placeholder="بحث بالاسم أو البريد أو الموديل أو المعرّف" value="${esc(xDQ)}" style="margin-bottom:10px"><div id="dls"><div class="empty">جارٍ التحميل…</div></div></div>`;
+  let t;$('#dq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{xDQ=$('#dq').value.trim();xDLoad()},350)};
+  xDLoad();
+}
+async function xDLoad(){
+  try{
+    const L=(await rpc('admin_devices',{p_q:xDQ,p_limit:500}))||[];
+    const users=new Set(L.map(d=>d.uid)).size,br={};L.forEach(d=>{const k=(d.brand||'؟').toLowerCase();br[k]=(br[k]||0)+1});
+    const top=Object.entries(br).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>esc(k)+' '+v).join(' · ');
+    document.getElementById('dst').innerHTML=`<div class="card"><h3>📱 ${L.length} جهاز</h3><small>لـ ${users} مستخدم</small></div><div class="card"><h3>الشركات</h3><small>${top||'—'}</small></div>`;
+    document.getElementById('dls').innerHTML=L.length?L.map(d=>`<div class="mini"><b>${esc(d.name||'—')}</b><small style="direction:ltr;text-align:right">${esc(d.email||'')}</small><small>${esc([d.brand,d.model].filter(Boolean).join(' '))||'جهاز غير معروف'} · ${esc(d.os||'')} · نسخة ${esc(d.app_version||'—')}</small><small style="direction:ltr;text-align:right;font-family:monospace">ID: ${esc(d.device_id)}</small><small>أول ظهور ${ago(d.first_seen)} · آخر ظهور ${ago(d.last_seen)}</small></div>`).join(''):'<div class="empty">لا توجد أجهزة مسجلة بعد</div>';
+  }catch(e){document.getElementById('dls').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+
 /* ============ التركيب ============ */
-window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني'};
-window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,tools:xTools};
+window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني',dev:'الأجهزة'};
+window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,dev:xDev,tools:xTools};
 window.xMount=function xMount(){
   if(window.xMounted)return;window.xMounted=true;
   const st=document.createElement('style');
   st.textContent='aside{overflow-y:auto}@media(max-width:900px){aside{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.nav{flex:0 0 auto;min-width:64px}}';
   document.head.appendChild(st);
   const set=document.querySelector('.nav[data-t=set]'),main=document.querySelector('main');
-  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
+  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['dev','📱','الأجهزة'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
     const b=document.createElement('button');b.className='nav';b.dataset.t=t;b.innerHTML='<i>'+i+'</i>'+l;b.onclick=()=>go(t);set.before(b);
     const s=document.createElement('section');s.id='v-'+t;s.className='hide';main.appendChild(s)});
   const ou=window.openUser;window.openUser=async function(id){await ou(id);try{await xUserExtra(id)}catch(_){}};
