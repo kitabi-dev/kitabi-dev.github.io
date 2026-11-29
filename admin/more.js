@@ -413,16 +413,63 @@ async function xAiOpen(u){
   }catch(e){$('#ach').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
 }
 
+/* ============ دردشات الدعم الفني ============ */
+let xSQ='',xSSel=null,xSTimer=null;
+async function xSup(){
+  clearInterval(xSTimer);
+  $('#v-sup').innerHTML=`<div class="grid two"><div class="card"><h3>💬 المحادثات</h3><input id="sq" placeholder="بحث بالاسم أو البريد" value="${esc(xSQ)}" style="margin-bottom:10px"><div id="sul"><div class="empty">جارٍ التحميل…</div></div></div>
+  <div class="card"><h3 id="sht">المحادثة</h3><div id="sch"><div class="empty">اختر محادثة من القائمة</div></div></div></div>`;
+  let t;$('#sq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{xSQ=$('#sq').value.trim();xSList()},350)};
+  await xSList();
+  if(xSSel)xSOpen(xSSel,true);
+  xSTimer=setInterval(()=>{if(!document.getElementById('sul')||document.getElementById('v-sup').classList.contains('hide')){clearInterval(xSTimer);return}
+    xSList();if(xSSel&&!document.activeElement?.matches?.('#srp'))xSRefresh()},8000);
+}
+async function xSList(){
+  try{
+    const L=(await rpc('admin_support_threads',{p_q:xSQ,p_limit:80}))||[];
+    window.xSU=L;const el=document.getElementById('sul');if(!el)return;
+    el.innerHTML=L.length?L.map((u,i)=>`<div class="mini sur" data-i="${i}" style="cursor:pointer;${xSSel&&xSSel.id===u.id?'outline:2px solid #0A84FF;':''}"><b>${u.admin_unread?'🔵 ':''}${esc(u.name||'—')}${u.ai_paused?' <span style="color:#E8B93E;font-size:12px">⏸ AI متوقف</span>':''}</b><small style="direction:ltr;text-align:right">${esc(u.email||'')}</small><small>${esc((u.last_body||'').slice(0,70))} · ${ago(u.last_at)}</small></div>`).join(''):'<div class="empty">لا توجد محادثات دعم بعد</div>';
+    el.querySelectorAll('.sur').forEach(r=>r.onclick=()=>{xSSel=window.xSU[r.dataset.i];xSOpen(xSSel);xSList()});
+  }catch(e){const el=document.getElementById('sul');if(el)el.innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+function xSDraw(u,r,keep){
+  const box=document.getElementById('sch');if(!box)return;
+  const draft=(document.getElementById('srp')||{}).value||'';
+  const bub=m=>{const me=m.sender==='user',ad=m.sender==='admin';
+    return `<div style="align-self:${me?'flex-start':'flex-end'};max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.7;font-size:14px;background:${me?'rgba(10,132,255,.22)':ad?'rgba(52,199,89,.22)':'rgba(255,255,255,.07)'}"><small style="display:block;color:var(--mut);margin-bottom:2px">${me?'المستخدم':ad?'أنت (الإدارة)':'المساعد الآلي'} · ${ago(m.created_at)}</small>${esc(m.body)}</div>`};
+  box.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn" id="spz">${r.paused?'▶ تشغيل الـAI لهذه المحادثة':'⏸ إيقاف الـAI عن هذه المحادثة'}</button><button class="btn" id="sdl" style="color:#ff6b6b">🗑 حذف المحادثة</button></div>
+  <p style="color:var(--mut);font-size:12.5px;margin:0 0 10px">${r.paused?'الـAI متوقف: ردودك فقط تصل للمستخدم.':'الـAI يرد تلقائيًا. عند ردّك يتوقف الـAI تلقائيًا في هذه المحادثة.'}</p>
+  <div id="smg" style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-bottom:10px">${r.msgs.map(bub).join('')||'<div class="empty">لا رسائل</div>'}</div>
+  <textarea id="srp" rows="3" placeholder="اكتب ردك للمستخدم…" style="width:100%;margin-bottom:8px">${esc(draft)}</textarea><button class="btn" id="ssd">إرسال الرد</button>`;
+  const mg=document.getElementById('smg');if(!keep)mg.scrollTop=mg.scrollHeight;
+  document.getElementById('spz').onclick=async()=>{try{await rpc('admin_support_pause',{p_user:u.id,p_paused:!r.paused});toast(r.paused?'تم تشغيل الـAI':'تم إيقاف الـAI');xSOpen(u,true);xSList()}catch(e){toast('خطأ: '+(e.message||e))}};
+  document.getElementById('sdl').onclick=async()=>{if(!confirm('حذف المحادثة نهائيًا؟'))return;try{await rpc('admin_support_delete',{p_user:u.id});xSSel=null;toast('تم الحذف');xSup()}catch(e){toast('خطأ: '+(e.message||e))}};
+  document.getElementById('ssd').onclick=async()=>{const v=document.getElementById('srp').value.trim();if(!v)return;
+    try{await rpc('admin_support_reply',{p_user:u.id,p_body:v});document.getElementById('srp').value='';toast('أُرسل الرد');xSOpen(u);xSList()}catch(e){toast('خطأ: '+(e.message||e))}};
+}
+async function xSOpen(u,keep){
+  document.getElementById('sht').textContent='محادثة '+(u.name||u.email||'');
+  try{const r=await rpc('admin_support_msgs',{p_user:u.id});xSDraw(u,r,keep)}
+  catch(e){document.getElementById('sch').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+async function xSRefresh(){
+  const u=xSSel;if(!u)return;
+  try{const r=await rpc('admin_support_msgs',{p_user:u.id});
+    const n=r.msgs.length,old=(document.getElementById('smg')||{}).children?.length||0;
+    if(n!==old||document.getElementById('spz')?.textContent.includes('▶')!==r.paused)xSDraw(u,r,false)}catch(_){}
+}
+
 /* ============ التركيب ============ */
-window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي'};
-window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,tools:xTools};
+window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني'};
+window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,tools:xTools};
 window.xMount=function xMount(){
   if(window.xMounted)return;window.xMounted=true;
   const st=document.createElement('style');
   st.textContent='aside{overflow-y:auto}@media(max-width:900px){aside{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.nav{flex:0 0 auto;min-width:64px}}';
   document.head.appendChild(st);
   const set=document.querySelector('.nav[data-t=set]'),main=document.querySelector('main');
-  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
+  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
     const b=document.createElement('button');b.className='nav';b.dataset.t=t;b.innerHTML='<i>'+i+'</i>'+l;b.onclick=()=>go(t);set.before(b);
     const s=document.createElement('section');s.id='v-'+t;s.className='hide';main.appendChild(s)});
   const ou=window.openUser;window.openUser=async function(id){await ou(id);try{await xUserExtra(id)}catch(_){}};
