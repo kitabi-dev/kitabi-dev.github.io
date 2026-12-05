@@ -480,15 +480,24 @@ async function xDLoad(){
 }
 
 /* ============ التركيب ============ */
-window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني',dev:'الأجهزة'};
-window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,dev:xDev,tools:xTools};
+/* ============ أعطال التطبيق ============ */
+async function xCrash(){
+  $('#v-crash').innerHTML=`<div class="card" style="margin-bottom:14px"><p style="color:var(--mut);font-size:13px;line-height:1.8;margin:0">أخطاء غير متوقعة وقعت في التطبيق عند المستخدمين خلال آخر 14 يومًا، مجمّعة حسب نوع الخطأ. إن بقيت القائمة فارغة فهذا جيد 🎉</p></div><div class="card"><div id="crl"><div class="empty">جارٍ التحميل…</div></div><button id="crc" style="margin-top:12px;padding:10px 16px;border-radius:12px;border:0;background:#FF3B30;color:#fff;font-weight:700">مسح السجل</button></div>`;
+  document.getElementById('crc').onclick=async()=>{if(!confirm('مسح كل سجل الأعطال؟'))return;try{await rpc('admin_crashes_clear');toast('تم المسح');xCrash()}catch(e){toast('خطأ: '+(e.message||e))}};
+  try{
+    const L=(await rpc('admin_crashes',{p_limit:100}))||[];
+    document.getElementById('crl').innerHTML=L.length?L.map(c=>`<div class="mini"><b style="color:#FF3B30;direction:ltr;text-align:right;display:block">${esc(c.msg)}</b><small>${c.total} مرة · ${c.devices} جهاز · نسخة ${esc(c.apps||'—')} · آخر مرة ${ago(c.last_at)}</small><small style="direction:ltr;text-align:right;white-space:pre-wrap;font-family:monospace;font-size:11px">${esc((c.stack||'').split('\n').slice(0,6).join('\n'))}</small></div>`).join(''):'<div class="empty">لا توجد أعطال مسجّلة 🎉</div>';
+  }catch(e){document.getElementById('crl').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني',dev:'الأجهزة',crash:'أعطال التطبيق'};
+window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,dev:xDev,crash:xCrash,tools:xTools};
 window.xMount=function xMount(){
   if(window.xMounted)return;window.xMounted=true;
   const st=document.createElement('style');
   st.textContent='aside{overflow-y:auto}@media(max-width:900px){aside{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.nav{flex:0 0 auto;min-width:64px}}';
   document.head.appendChild(st);
   const set=document.querySelector('.nav[data-t=set]'),main=document.querySelector('main');
-  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['dev','📱','الأجهزة'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
+  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['dev','📱','الأجهزة'],['crash','🐞','الأعطال'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
     const b=document.createElement('button');b.className='nav';b.dataset.t=t;b.innerHTML='<i>'+i+'</i>'+l;b.onclick=()=>go(t);set.before(b);
     const s=document.createElement('section');s.id='v-'+t;s.className='hide';main.appendChild(s)});
   const ou=window.openUser;window.openUser=async function(id){await ou(id);try{await xUserExtra(id)}catch(_){}};
