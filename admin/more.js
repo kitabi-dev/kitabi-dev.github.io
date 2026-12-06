@@ -489,15 +489,35 @@ async function xCrash(){
     document.getElementById('crl').innerHTML=L.length?L.map(c=>`<div class="mini"><b style="color:#FF3B30;direction:ltr;text-align:right;display:block">${esc(c.msg)}</b><small>${c.total} مرة · ${c.devices} جهاز · نسخة ${esc(c.apps||'—')} · آخر مرة ${ago(c.last_at)}</small><small style="direction:ltr;text-align:right;white-space:pre-wrap;font-family:monospace;font-size:11px">${esc((c.stack||'').split('\n').slice(0,6).join('\n'))}</small></div>`).join(''):'<div class="empty">لا توجد أعطال مسجّلة 🎉</div>';
   }catch(e){document.getElementById('crl').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
 }
-window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني',dev:'الأجهزة',crash:'أعطال التطبيق'};
-window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,dev:xDev,crash:xCrash,tools:xTools};
+/* ============ طلاب الإنجليزية ============ */
+let xEQ='';
+async function xEng(){
+  $('#v-eng').innerHTML=`<div class="card" style="margin-bottom:14px"><p style="color:var(--mut);font-size:13px;line-height:1.8;margin:0">الطلاب الذين سجّلوا في «تعلّم الإنجليزية مع المعلّم سالم»، وعدد الدروس التي أنهوها (لكل صف نحو 150 درسًا).</p></div>
+  <div id="est" class="grid two" style="margin-bottom:14px"></div>
+  <div class="card"><input id="eq" placeholder="بحث بالاسم أو البريد" value="${esc(xEQ)}" style="margin-bottom:10px"><div id="els"><div class="empty">جارٍ التحميل…</div></div></div>`;
+  let t;$('#eq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{xEQ=$('#eq').value.trim();xELoad()},350)};
+  xELoad();
+}
+async function xELoad(){
+  try{
+    const L=(await rpc('admin_english_students',{p_q:xEQ,p_limit:300}))||[];
+    const act=L.filter(d=>d.last&&(Date.now()-new Date(d.last).getTime())<7*864e5).length;
+    const tot=L.reduce((a,d)=>a+(d.done||0),0);
+    const gr={};L.forEach(d=>{const k=d.grade||'؟';gr[k]=(gr[k]||0)+1});
+    const top=Object.entries(gr).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(' · ');
+    document.getElementById('est').innerHTML=`<div class="card"><h3>🎓 ${L.length} طالب</h3><small>نشط هذا الأسبوع: ${act}</small></div><div class="card"><h3>${tot} درس</h3><small>${top||'—'}</small></div>`;
+    document.getElementById('els').innerHTML=L.length?L.map(d=>`<div class="mini"><b>${esc(d.name||'—')}</b><small style="direction:ltr;text-align:right">${esc(d.email||'')}</small><small>${esc(d.grade||'')} · أنهى ${d.done||0} درسًا</small><small>${d.last?'آخر نشاط '+ago(d.last):'لم يبدأ أي درس بعد'} · سجّل ${ago(d.created_at)}</small></div>`).join(''):'<div class="empty">لا يوجد طلاب بعد</div>';
+  }catch(e){document.getElementById('els').innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`}
+}
+window.XTITLES={cnt:'المحتوى: فيديوهات وأسئلة وكتب',str:'الهيكل: المواد والمراقبات',team:'الفريق والمعلمون',ai:'دردشات المعلّم الذكي',tools:'الأدوات والنسخ الاحتياطي',sup:'دردشات الدعم الفني',dev:'الأجهزة',crash:'أعطال التطبيق',eng:'طلاب الإنجليزية'};
+window.XV={cnt:xCnt,str:xStr,team:xTeam,ai:xAi,sup:xSup,dev:xDev,crash:xCrash,eng:xEng,tools:xTools};
 window.xMount=function xMount(){
   if(window.xMounted)return;window.xMounted=true;
   const st=document.createElement('style');
   st.textContent='aside{overflow-y:auto}@media(max-width:900px){aside{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.nav{flex:0 0 auto;min-width:64px}}';
   document.head.appendChild(st);
   const set=document.querySelector('.nav[data-t=set]'),main=document.querySelector('main');
-  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['dev','📱','الأجهزة'],['crash','🐞','الأعطال'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
+  [['cnt','🎞','المحتوى'],['str','🏫','الهيكل'],['team','🛡','الفريق'],['ai','🤖','دردشات AI'],['sup','💬','الدعم'],['dev','📱','الأجهزة'],['crash','🐞','الأعطال'],['eng','🎓','الإنجليزية'],['tools','🧰','الأدوات']].forEach(([t,i,l])=>{
     const b=document.createElement('button');b.className='nav';b.dataset.t=t;b.innerHTML='<i>'+i+'</i>'+l;b.onclick=()=>go(t);set.before(b);
     const s=document.createElement('section');s.id='v-'+t;s.className='hide';main.appendChild(s)});
   const ou=window.openUser;window.openUser=async function(id){await ou(id);try{await xUserExtra(id)}catch(_){}};
