@@ -412,9 +412,9 @@ async function vLib(){
   <div class="card"><h3>⬆️ رفع كتب دفعة واحدة</h3>
    <p style="color:var(--mut);font-size:13.5px;line-height:1.8;margin-bottom:12px">اختر ملفات PDF كثيرة مرة واحدة (مثلًا كل كتب صف معيّن)، حدّد الصف والنوع للكل، واكتب المادة لكل كتاب، ثم «رفع الكل». ارفع كتبًا يحقّ لك توزيعها فقط.</p>
    <div class="row" style="margin-top:0">
-    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">الصف (للكل)</small><input id="lg" list="dg" placeholder="مثال: ${esc(libInfo.grades[0]||'')}"></div>
-    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">المسار (اختياري)</small><input id="lt" list="dt"></div>
-    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">النوع</small><input id="lk" list="dk" value="${esc(libInfo.kinds[0]||'')}"></div></div>
+    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">الصف (للكل)</small><select id="lg"><option value="">— اختر الصف —</option><option value="الصف الأول الابتدائي">الصف الأول الابتدائي</option><option value="الصف الثاني الابتدائي">الصف الثاني الابتدائي</option><option value="الصف الثالث الابتدائي">الصف الثالث الابتدائي</option><option value="الصف الرابع الابتدائي">الصف الرابع الابتدائي</option><option value="الصف الخامس الابتدائي">الصف الخامس الابتدائي</option><option value="الصف السادس الابتدائي">الصف السادس الابتدائي</option><option value="الصف الأول الإعدادي">الصف الأول الإعدادي</option><option value="الصف الثاني الإعدادي">الصف الثاني الإعدادي</option><option value="الصف الثالث الإعدادي">الصف الثالث الإعدادي</option><option value="الصف الأول الثانوي">الصف الأول الثانوي</option><option value="الصف الثاني الثانوي">الصف الثاني الثانوي</option><option value="الصف الثالث الثانوي">الصف الثالث الثانوي</option></select></div>
+    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">المسار (اختياري)</small><select id="lt"><option value="">بدون مسار</option><option value="علمي">علمي</option><option value="أدبي">أدبي</option></select></div>
+    <div style="flex:1;min-width:150px"><small style="color:var(--mut)">النوع</small><select id="lk"><option value="book">📘 كتاب أصلي</option><option value="teacher">👩‍🏫 دليل المعلم</option><option value="sheet">📝 شيتات وأوراق تعليمية / أسئلة</option></select></div></div>
    <div class="row"><button class="btn" id="lp" type="button">📁 اختر ملفات PDF</button><input id="lfile" type="file" accept="application/pdf" multiple class="hide"><label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="lpub" checked style="width:auto"> نشر مباشرة</label></div>
    <div id="lq"></div><div class="row"><button class="btn pri hide" id="ls" type="button">🚀 رفع الكل</button><span id="lr" style="color:var(--mut);align-self:center"></span></div></div>
   <div class="card" style="margin-top:16px"><h3>📖 الكتب الموجودة (${books.length})</h3>
@@ -429,17 +429,17 @@ function renderLQ(){
   $('#ls').classList.toggle('hide',!libQ.length)}
 async function libUpload(){
   const grade=$('#lg').value.trim(),track=$('#lt').value.trim(),kind=$('#lk').value.trim(),pub=$('#lpub').checked;
-  if(!grade)return toast('اكتب الصف');if(!libQ.length)return;
+  const isT=kind==='teacher';if(!grade)return toast('اختر الصف');if(!libQ.length)return;
   if(libQ.some(q=>!q.subject.trim()||!q.title.trim()))return toast('اكتب العنوان والمادة لكل كتاب');
-  if(!confirm('رفع '+libQ.filter(q=>q.st!=='✓').length+' كتاب إلى الصف: '+(GR[grade]||grade)+'؟'))return;
+  if(!confirm('رفع '+libQ.filter(q=>q.st!=='✓').length+' كتاب إلى الصف: '+(GR[grade]||grade)+' ('+({book:'كتاب أصلي',teacher:'دليل المعلم',sheet:'شيتات وأوراق'}[kind]||kind)+')؟'))return;
   $('#ls').disabled=true;let ok=0,bad=0;
   for(let i=0;i<libQ.length;i++){const q=libQ[i];if(q.st==='✓'){ok++;continue}
     const set=t=>{q.st=t;const e=$('#st'+i);if(e)e.textContent=t};set('⏳');$('#lr').textContent=`(${i+1}/${libQ.length})`;
     try{const path='bulk/'+Date.now()+'-'+i+'.pdf';
-      const up=await sb.storage.from('books').upload(path,q.f,{contentType:'application/pdf'});if(up.error)throw up.error;
-      const url=sb.storage.from('books').getPublicUrl(path).data.publicUrl;
-      const row={title:q.title.trim(),grade,subject:q.subject.trim(),file_url:url,published:pub};if(track)row.track=track;if(kind)row.kind=kind;
-      const ins=await sb.from('books').insert(row);if(ins.error){await sb.storage.from('books').remove([path]);throw ins.error}
+      const bk=isT?'teacher':'books';const up=await sb.storage.from(bk).upload(path,q.f,{contentType:'application/pdf'});if(up.error)throw up.error;
+      const url=isT?path:sb.storage.from('books').getPublicUrl(path).data.publicUrl;
+      const row={title:q.title.trim(),grade,subject:q.subject.trim(),file_url:url,published:pub};if(track)row.track=track;if(kind&&!isT)row.kind=kind;
+      const ins=await sb.from(isT?'teacher_books':'books').insert(row);if(ins.error){await sb.storage.from(bk).remove([path]);throw ins.error}
       set('✓');ok++}catch(e){set('✗');bad++;toast('فشل «'+q.title.slice(0,25)+'»: '+(e.message||e))}}
   $('#ls').disabled=false;$('#lr').textContent=`تم: ${ok} · فشل: ${bad}`;if(!bad){toast('تم رفع كل الكتب');setTimeout(vLib,1200)}
 }
